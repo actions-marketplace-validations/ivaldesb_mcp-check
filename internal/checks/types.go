@@ -82,7 +82,9 @@ type Options struct {
 	Timeout         time.Duration
 	MaxTokens       int
 	ToolMaxTokens   int
-	Fuzz            bool
-	FuzzTools       []string
-	FuzzUnsafe      bool
+	// ToolDescriptionMaxChars is the per-tool description limit for MCP018 (default 500).
+	ToolDescriptionMaxChars int
+	Fuzz                    bool
+	FuzzTools               []string
+	FuzzUnsafe              bool
 }

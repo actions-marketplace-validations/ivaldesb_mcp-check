@@ -69,6 +69,7 @@ Exit codes:
 	timeout := fs.Duration("timeout", 10*time.Second, "Per-request JSON-RPC timeout")
 	maxTokens := fs.Int("max-tokens", 4000, "Total estimated tool-schema token budget")
 	toolMaxTokens := fs.Int("tool-max-tokens", 800, "Per-tool estimated token warning threshold")
+	toolDescMaxChars := fs.Int("tool-description-max-chars", checks.DefaultMaxDescriptionChars, "Per-tool description character warning threshold (MCP018)")
 	format := fs.String("format", "text", "Output format: text, json, sarif, or junit")
 	lang := fs.String("lang", defaultLang, "Output language for text reports: en or es (env: MCP_CHECK_LANG)")
 	quiet := fs.Bool("quiet", false, "Print only findings and final pass/fail result")
@@ -134,18 +135,19 @@ Exit codes:
 	}
 
 	rep, err := checks.Run(context.Background(), checks.Options{
-		Command:         cmdArgs,
-		URL:             targetURL,
-		Headers:         headers,
-		ProtocolVersion: strings.TrimSpace(*protoVersion),
-		IgnoreRules:     parseCSV(*ignoreFlag),
-		FailOn:          failOn,
-		Timeout:         *timeout,
-		MaxTokens:       *maxTokens,
-		ToolMaxTokens:   *toolMaxTokens,
-		Fuzz:            *fuzz,
-		FuzzTools:       parseCSV(*fuzzToolsFlag),
-		FuzzUnsafe:      *fuzzUnsafe,
+		Command:                 cmdArgs,
+		URL:                     targetURL,
+		Headers:                 headers,
+		ProtocolVersion:         strings.TrimSpace(*protoVersion),
+		IgnoreRules:             parseCSV(*ignoreFlag),
+		FailOn:                  failOn,
+		Timeout:                 *timeout,
+		MaxTokens:               *maxTokens,
+		ToolMaxTokens:           *toolMaxTokens,
+		ToolDescriptionMaxChars: *toolDescMaxChars,
+		Fuzz:                    *fuzz,
+		FuzzTools:               parseCSV(*fuzzToolsFlag),
+		FuzzUnsafe:              *fuzzUnsafe,
 	})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)

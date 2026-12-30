@@ -20,6 +20,9 @@ func Run(ctx context.Context, opts Options) (*Report, error) {
 	if opts.ToolMaxTokens <= 0 {
 		opts.ToolMaxTokens = 800
 	}
+	if opts.ToolDescriptionMaxChars <= 0 {
+		opts.ToolDescriptionMaxChars = DefaultMaxDescriptionChars
+	}
 
 	start := time.Now()
 	report := &Report{
@@ -60,7 +63,7 @@ func Run(ctx context.Context, opts Options) (*Report, error) {
 		report.ToolCount = len(tools)
 
 		if !hasCritical(listFindings) {
-			report.Findings = append(report.Findings, CheckSchemas(tools)...)
+			report.Findings = append(report.Findings, CheckSchemas(tools, opts.ToolDescriptionMaxChars)...)
 			totalTok, tokUsage, tokFindings := CheckTokens(tools, opts.MaxTokens, opts.ToolMaxTokens)
 			report.TotalTokens = totalTok
 			report.ToolTokens = tokUsage

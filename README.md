@@ -45,12 +45,12 @@ Result: PASS
 ## Why `mcp-check` vs. MCP Inspector?
 
 - **MCP Inspector** (`@modelcontextprotocol/inspector`) is an interactive Node.js UI built for manual debugging.
-- **`mcp-check`** is a headless, zero-dependency Go binary built as a **deterministic CI gate**: exit codes (`0`/`1`/`2`), `SARIF`/`JSON`/`JUnit XML` output, `stdout`-pollution and clean-exit checks, and safe fuzzing gated by `readOnlyHint`.
+- **`mcp-check`** is a headless, zero-dependency Go binary built as a **deterministic CI gate**: exit codes (`0`/`1`/`2`), `SARIF`/`JSON` output, `stdout`-pollution and clean-exit checks, and safe fuzzing gated by `readOnlyHint`.
 - On `initialize`, `mcp-check` sends `protocolVersion: 2024-11-05` for broad compatibility across both `stdio` and Streamable HTTP servers.
 
 ## How It Works
 
-`mcp-check` runs a 3-stage validation pipeline and integrates cleanly into CI via standard exit codes (`0`/`1`/`2`), `--format json`, `--format sarif`, and `--format junit`:
+`mcp-check` runs a 3-stage validation pipeline and integrates cleanly into CI via standard exit codes (`0`/`1`/`2`), `--format json`, and `--format sarif`:
 
 1. **Transport & handshake (`MCP001`–`MCP006`):** Launches the server (`stdio` or Streamable HTTP), verifies `initialize`, `tools/list`, `resources/list`, and `prompts/list`, catches SDK startup crashes (with the last `stderr` line), `stdout` pollution, and processes that hang on EOF.
 2. **Schemas, security & tokens (`MCP010`–`MCP021`):** Validates JSON Schema compatibility (required keys, `array.items`, top-level combinators), scans metadata for invisible Unicode and tool-poisoning patterns, and estimates tool-schema token cost.
@@ -72,12 +72,7 @@ mcp-check --url https://mcp.example.com/mcp --header "Authorization: Bearer $TOK
 
 # With safe fuzzing probes (readOnlyHint=true only by default) and SARIF output
 mcp-check --fuzz --format sarif -- node dist/index.js > mcp-check.sarif
-
-# JUnit XML for CI test reports
-mcp-check --format junit --fail-on medium -- node dist/index.js > mcp-check.xml
 ```
-
-JUnit XML includes one testcase per finding. Findings at or above `--fail-on` (default `high`) produce failures. Other findings, including `info`, appear in the testcase's `system-out`. A clean run has zero testcases.
 
 ## Flags
 
@@ -92,7 +87,8 @@ JUnit XML includes one testcase per finding. Findings at or above `--fail-on` (d
 | `--timeout` | `10s` | Per-request JSON-RPC timeout |
 | `--max-tokens` | `4000` | Total estimated tool-schema token budget |
 | `--tool-max-tokens` | `800` | Per-tool estimated token warning threshold |
-| `--format` | `text` | Output format: `text`, `json`, `sarif`, or `junit` |
+| `--tool-description-max-chars` | `500` | Per-tool description character warning threshold (`MCP018`) |
+| `--format` | `text` | Output format: `text`, `json`, or `sarif` |
 | `--lang` | `en` | Output language for text reports: `en` or `es` (env: `MCP_CHECK_LANG`) |
 | `--quiet`, `-q` | `false` | Print only findings and final pass/fail result |
 | `--no-color` | `true` | CLI-convention no-op (output is always plain ANSI-free text; respects `NO_COLOR`) |
@@ -103,9 +99,9 @@ JUnit XML includes one testcase per finding. Findings at or above `--fail-on` (d
 
 ## Exit Codes
 
-- `0` — Passed (no findings at or above `--fail-on`)
-- `1` — Failed (one or more findings at or above `--fail-on`)
-- `2` — CLI usage error, failed to launch server, or failed to write report
+- `0` — Passed (no `critical` or `high` findings)
+- `1` — Failed (one or more `critical` or `high` findings)
+- `2` — CLI usage error or failed to launch server
 
 ## Rules
 
@@ -125,6 +121,7 @@ JUnit XML includes one testcase per finding. Findings at or above `--fail-on` (d
 | `MCP015` | `high` | Prompt missing required `name`, duplicate `name`, or argument missing `name` |
 | `MCP016` | `high` | Array property missing a valid `items` schema |
 | `MCP017` | `critical`/`high` | Defensive metadata hygiene (static lint, not a prompt-injection firewall): invisible/bidi Unicode (`critical`) or suspicious instruction-override pattern (`high`) |
+| `MCP018` | `low` | Tool description exceeds `--tool-description-max-chars` (default 500 characters) |
 | `MCP020` | `medium`/`high` | Total estimated tool-schema tokens exceed `--max-tokens` (`high` if > 2x budget) — see [docs/BENCHMARK.md](docs/BENCHMARK.md) |
 | `MCP021` | `low` | Single tool definition exceeds `--tool-max-tokens` |
 | `MCP030` | `critical` | Server crashed, closed `stdout`, or timed out on malformed `tools/call` input (requires `--fuzz`) |
